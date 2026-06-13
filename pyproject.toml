@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "runmap"
+version = "0.1.0"
+description = "Python call tree profiler for the terminal"
+requires-python = ">=3.10"
+dependencies = ["rich>=13.0"]
+readme = "README.md"
+license = "MIT"
+keywords = ["profiler", "call-tree", "tracing", "performance", "cli"]
+authors = [
+    { name = "Nazar Burlai" },
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Debuggers",
+    "Topic :: Software Development :: Testing",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/nazarhktwitch/runmap"
+Repository = "https://github.com/nazarhktwitch/runmap"
+Issues = "https://github.com/nazarhktwitch/runmap/issues"
+
+[project.scripts]
+runmap = "runmap.__main__:main"
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-cov"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
