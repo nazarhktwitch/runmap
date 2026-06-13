@@ -35,39 +35,42 @@ def _add_nodes(
     current_depth: int,
     no_color: bool,
 ) -> None:
-    visible = [c for c in node.children if c.total_ms >= min_ms]
-    hidden = len(node.children) - len(visible)
+    # Iterative DFS to avoid RecursionError on deep call trees
+    stack = [(rich_node, node, parent_ms, current_depth)]
 
-    for child in visible:
-        fraction = child.total_ms / parent_ms if parent_ms > 0 else 0
-        pct_of_total = child.total_ms / total_ms if total_ms > 0 else 0
+    while stack:
+        rich_parent, call_node, p_ms, depth = stack.pop()
+        visible = [c for c in call_node.children if c.total_ms >= min_ms]
+        hidden = len(call_node.children) - len(visible)
 
-        bar = _bar(fraction)
-        hot = " :fire:" if child.is_hot else ""
-        label = f"{child.qualname}  {_format_ms(child.total_ms)} {bar}{hot}"
+        # Collect children to expand so we can push in reverse order
+        to_expand: list[tuple[Tree, CallNode]] = []
 
-        if not no_color and pct_of_total < 0.02:
-            label = f"[dim]{label}[/dim]"
+        for child in visible:
+            fraction = child.total_ms / p_ms if p_ms > 0 else 0
+            pct_of_total = child.total_ms / total_ms if total_ms > 0 else 0
 
-        child_node = rich_node.add(label)
+            bar = _bar(fraction)
+            hot = " :fire:" if child.is_hot else ""
+            label = f"{child.qualname}  {_format_ms(child.total_ms)} {bar}{hot}"
 
-        at_limit = depth_limit is not None and current_depth >= depth_limit
-        if not at_limit and child.children:
-            _add_nodes(
-                child_node,
-                child,
-                child.total_ms,
-                total_ms,
-                depth_limit,
-                min_ms,
-                current_depth + 1,
-                no_color,
-            )
-        elif at_limit and child.children:
-            child_node.add(f"[dim]... {len(child.children)} more[/dim]")
+            if not no_color and pct_of_total < 0.02:
+                label = f"[dim]{label}[/dim]"
 
-    if hidden:
-        rich_node.add(f"[dim]... {hidden} more (below --min-ms)[/dim]")
+            child_node = rich_parent.add(label)
+
+            at_limit = depth_limit is not None and depth >= depth_limit
+            if not at_limit and child.children:
+                to_expand.append((child_node, child))
+            elif at_limit and child.children:
+                child_node.add(f"[dim]... {len(child.children)} more[/dim]")
+
+        if hidden:
+            rich_parent.add(f"[dim]... {hidden} more (below --min-ms)[/dim]")
+
+        # Push in reverse so first child is processed first (stack is LIFO)
+        for rich_child, call_child in reversed(to_expand):
+            stack.append((rich_child, call_child, call_child.total_ms, depth + 1))
 
 
 def render(

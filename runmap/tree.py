@@ -90,4 +90,17 @@ def build(records: list[TraceRecord]) -> CallNode:
         call_count=1,
         children=root_children,
     )
+    _break_cycles(root)
     return root
+
+
+def _break_cycles(root: CallNode) -> None:
+    """Remove circular references caused by mutual recursion"""
+    visited: set[str] = {root.qualname}
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        node.children = [c for c in node.children if c.qualname not in visited]
+        for child in node.children:
+            visited.add(child.qualname)
+        stack.extend(reversed(node.children))
